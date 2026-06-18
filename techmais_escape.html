@@ -1,0 +1,1042 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CSD'25 — Atendimento ao Cliente</title>
+<style>
+  :root {
+    --bg:       #0D1B2A;
+    --panel:    #162032;
+    --card:     #1E2F44;
+    --border:   #2A3F57;
+    --teal:     #00C2CC;
+    --teal-dim: #007A80;
+    --green:    #22C55E;
+    --orange:   #FB8B24;
+    --text:     #E8F0F7;
+    --muted:    #7A9BB5;
+    --lock:     #2A3F57;
+    --font:     'Segoe UI', system-ui, sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ── TOP BAR ── */
+  .topbar {
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+
+  .logo { display: flex; align-items: center; gap: 10px; }
+
+  .logo-icon {
+    width: 36px; height: 36px;
+    background: var(--teal);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 12px; color: var(--bg);
+    letter-spacing: -0.03em;
+  }
+
+  .logo-text { font-weight: 700; font-size: 15px; letter-spacing: 0.02em; }
+  .logo-sub  { font-size: 11px; color: var(--muted); margin-top: 1px; }
+
+  /* ── KEYWORD STRIP ── */
+  .kw-strip {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .kw-label { font-size: 11px; color: var(--muted); margin-right: 4px; text-transform: uppercase; letter-spacing: 0.08em; }
+
+  .kw-chunk {
+    padding: 5px 11px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    font-family: 'Courier New', monospace;
+    transition: all 0.4s ease;
+  }
+
+  .kw-chunk.locked {
+    background: var(--lock);
+    color: var(--lock);
+    border: 1px dashed var(--border);
+    user-select: none;
+  }
+
+  .kw-chunk.unlocked {
+    background: var(--teal);
+    color: var(--bg);
+    border: 1px solid var(--teal);
+    animation: popIn 0.4s cubic-bezier(0.34,1.56,0.64,1);
+  }
+
+  @keyframes popIn {
+    from { transform: scale(0.7); opacity: 0; }
+    to   { transform: scale(1);   opacity: 1; }
+  }
+
+  /* ── MAIN LAYOUT ── */
+  .main {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 280px 1fr;
+    max-width: 1100px;
+    margin: 0 auto;
+    width: 100%;
+    padding: 24px;
+    gap: 20px;
+  }
+
+  /* ── SIDEBAR ── */
+  .sidebar { display: flex; flex-direction: column; gap: 12px; }
+
+  .sidebar-title {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .case-item {
+    padding: 12px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    transition: border-color 0.2s;
+  }
+
+  .case-item.active  { border-color: var(--teal); background: #0D2233; }
+  .case-item.done    { border-color: var(--green); }
+  .case-item.pending { opacity: 0.4; }
+
+  .case-num  { font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); margin-bottom: 4px; }
+  .case-name { font-size: 13px; font-weight: 600; margin-bottom: 3px; }
+  .case-subject { font-size: 12px; color: var(--muted); }
+
+  .case-status { margin-top: 8px; display: flex; align-items: center; gap: 6px; font-size: 11px; }
+
+  .dot { width: 7px; height: 7px; border-radius: 50%; }
+  .dot-active  { background: var(--teal); }
+  .dot-done    { background: var(--green); }
+  .dot-pending { background: var(--border); }
+
+  /* DAR guide */
+  .dar-guide {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+    margin-top: 4px;
+  }
+
+  .dar-guide-title {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+
+  .dar-row { display: flex; gap: 10px; margin-bottom: 8px; align-items: flex-start; }
+
+  .dar-badge {
+    width: 22px; height: 22px;
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 11px;
+    flex-shrink: 0; margin-top: 1px;
+  }
+
+  .dar-d { background: #1D4ED8; color: #fff; }
+  .dar-a { background: #7C3AED; color: #fff; }
+  .dar-r { background: #059669; color: #fff; }
+  .dar-text { font-size: 12px; color: var(--muted); line-height: 1.5; }
+
+  /* ── CONTENT ── */
+  .content { display: flex; flex-direction: column; gap: 16px; }
+
+  /* ── INTRO ── */
+  .intro-screen {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 40px;
+  }
+
+  .intro-top {
+    display: flex;
+    align-items: flex-start;
+    gap: 24px;
+    margin-bottom: 28px;
+  }
+
+  .intro-icon {
+    width: 64px; height: 64px;
+    background: linear-gradient(135deg, var(--teal) 0%, #0070CC 100%);
+    border-radius: 18px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 26px;
+    flex-shrink: 0;
+  }
+
+  .intro-head { flex: 1; }
+  .intro-title { font-size: 22px; font-weight: 800; margin-bottom: 8px; }
+  .intro-sub { font-size: 14px; color: var(--muted); line-height: 1.7; }
+
+  .intro-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+
+  /* inline DAR on intro */
+  .dar-inline {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 18px;
+  }
+
+  .dar-inline-title {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    margin-bottom: 12px;
+  }
+
+  /* name input */
+  .name-box {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 18px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .name-box label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    margin-bottom: 12px;
+    display: block;
+  }
+
+  .name-input {
+    width: 100%;
+    background: var(--bg);
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 15px;
+    font-family: var(--font);
+    color: var(--text);
+    margin-bottom: 12px;
+    transition: border-color 0.2s;
+    outline: none;
+  }
+
+  .name-input:focus { border-color: var(--teal); }
+  .name-input::placeholder { color: var(--muted); }
+
+  .name-hint { font-size: 12px; color: var(--muted); margin-top: auto; }
+
+  .btn-start {
+    background: var(--teal);
+    color: var(--bg);
+    border: none;
+    padding: 13px 28px;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: opacity 0.2s, transform 0.1s;
+    width: 100%;
+  }
+
+  .btn-start:hover  { opacity: 0.9; transform: translateY(-1px); }
+  .btn-start:active { transform: translateY(0); }
+  .btn-start:disabled { opacity: 0.35; cursor: not-allowed; transform: none; }
+
+  /* ── EMAIL CARD ── */
+  .email-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+  }
+
+  .email-header {
+    background: var(--card);
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+  }
+
+  .avatar {
+    width: 40px; height: 40px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 14px; color: #fff;
+    flex-shrink: 0;
+  }
+
+  .email-meta  { flex: 1; }
+  .email-from  { font-weight: 700; font-size: 14px; }
+  .email-subject { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+  .email-tag {
+    font-size: 10px;
+    background: #1D4ED820;
+    color: #60A5FA;
+    border: 1px solid #1D4ED860;
+    padding: 3px 8px;
+    border-radius: 20px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    white-space: nowrap;
+  }
+
+  .email-body {
+    padding: 20px;
+    font-size: 14px;
+    line-height: 1.7;
+    color: #CBD5E1;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .email-footer {
+    padding: 12px 20px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  /* ── OPTIONS ── */
+  .options-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 4px;
+  }
+
+  .option-card {
+    background: var(--card);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 18px;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s, transform 0.1s;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+
+  .option-card:hover:not(.disabled) {
+    border-color: var(--teal-dim);
+    background: #1A2F44;
+    transform: translateY(-1px);
+  }
+
+  .option-card.selected-wrong { border-color: var(--orange); background: #2A1A0A; }
+  .option-card.selected-right { border-color: var(--green);  background: #0A2A1A; }
+  .option-card.disabled { cursor: default; pointer-events: none; }
+
+  .option-letter {
+    display: inline-block;
+    width: 24px; height: 24px;
+    border-radius: 6px;
+    background: var(--border);
+    color: var(--muted);
+    font-weight: 700; font-size: 12px;
+    text-align: center; line-height: 24px;
+    margin-right: 10px;
+    vertical-align: middle;
+    transition: background 0.15s, color 0.15s;
+  }
+
+  .selected-wrong .option-letter { background: var(--orange); color: #fff; }
+  .selected-right .option-letter { background: var(--green);  color: #fff; }
+
+  /* ── FEEDBACK ── */
+  .feedback-panel {
+    border-radius: 12px;
+    padding: 16px 18px;
+    font-size: 14px;
+    line-height: 1.6;
+    animation: slideDown 0.3s ease;
+  }
+
+  @keyframes slideDown {
+    from { opacity: 0; transform: translateY(-8px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .feedback-wrong { background: #1A0D00; border: 1px solid var(--orange); }
+  .feedback-right { background: #001A0D; border: 1px solid var(--green); }
+
+  .feedback-header {
+    display: flex; align-items: center; gap: 8px;
+    font-weight: 700; margin-bottom: 8px;
+  }
+
+  .feedback-wrong .feedback-header { color: var(--orange); }
+  .feedback-right .feedback-header { color: var(--green); }
+
+  .feedback-client {
+    background: var(--card);
+    border-radius: 8px;
+    padding: 10px 14px;
+    margin: 10px 0;
+    font-style: italic;
+    color: #CBD5E1;
+    font-size: 13px;
+  }
+
+  .feedback-hint { font-size: 12px; color: var(--muted); margin-top: 8px; }
+  .feedback-hint strong { color: var(--text); }
+
+  /* ── KW REVEAL ── */
+  .kw-reveal {
+    background: linear-gradient(135deg, #00303510, #002A2E);
+    border: 1px solid var(--teal-dim);
+    border-radius: 12px;
+    padding: 20px 22px;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    animation: slideDown 0.4s ease;
+  }
+
+  .kw-reveal-icon { font-size: 28px; flex-shrink: 0; }
+  .kw-reveal-label { font-size: 12px; color: var(--muted); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.08em; }
+  .kw-reveal-word { font-family: 'Courier New', monospace; font-size: 20px; font-weight: 800; color: var(--teal); letter-spacing: 0.06em; }
+
+  .btn-next {
+    margin-left: auto;
+    background: var(--teal);
+    color: var(--bg);
+    border: none;
+    padding: 10px 22px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: opacity 0.2s, transform 0.1s;
+    flex-shrink: 0;
+  }
+
+  .btn-next:hover { opacity: 0.9; transform: translateY(-1px); }
+
+  /* ── FINAL SCREEN ── */
+  .final-screen {
+    background: var(--panel);
+    border: 1px solid var(--green);
+    border-radius: 14px;
+    padding: 40px;
+    text-align: center;
+  }
+
+  .final-icon    { font-size: 48px; margin-bottom: 16px; }
+  .final-name    { font-size: 28px; font-weight: 800; color: var(--teal); margin-bottom: 4px; }
+  .final-title   { font-size: 16px; color: var(--muted); margin-bottom: 24px; }
+
+  /* screenshot card */
+  .screenshot-card {
+    background: var(--bg);
+    border: 2px solid var(--teal);
+    border-radius: 14px;
+    padding: 28px 32px;
+    max-width: 520px;
+    margin: 0 auto 28px;
+    position: relative;
+  }
+
+  .sc-badge {
+    position: absolute;
+    top: -11px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--teal);
+    color: var(--bg);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    padding: 3px 12px;
+    border-radius: 20px;
+    text-transform: uppercase;
+  }
+
+  .sc-logo {
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 16px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .sc-name {
+    font-size: 26px;
+    font-weight: 800;
+    color: var(--text);
+    margin-bottom: 6px;
+  }
+
+  .sc-task {
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 20px;
+    font-style: italic;
+  }
+
+  .kw-row {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+  }
+
+  .kw-pill {
+    background: var(--teal);
+    color: var(--bg);
+    padding: 8px 16px;
+    border-radius: 8px;
+    font-family: 'Courier New', monospace;
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+  }
+
+  .sc-stamp {
+    font-size: 11px;
+    color: var(--teal-dim);
+    letter-spacing: 0.06em;
+  }
+
+  .screenshot-hint {
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  .instructions-box {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px 24px;
+    text-align: left;
+    max-width: 520px;
+    margin: 0 auto;
+  }
+
+  .instructions-box h4 {
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    margin-bottom: 12px;
+  }
+
+  .step { display: flex; gap: 12px; margin-bottom: 10px; font-size: 14px; align-items: flex-start; }
+
+  .step-num {
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    background: var(--teal);
+    color: var(--bg);
+    font-weight: 700; font-size: 11px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; margin-top: 1px;
+  }
+
+  /* progress dots */
+  .progress-bar { display: flex; gap: 6px; margin-bottom: 2px; }
+  .progress-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--border); transition: background 0.3s; }
+  .progress-dot.done   { background: var(--green); }
+  .progress-dot.active { background: var(--teal); }
+
+  @media (max-width: 720px) {
+    .main { grid-template-columns: 1fr; padding: 16px; }
+    .sidebar { display: none; }
+    .intro-grid { grid-template-columns: 1fr; }
+    .intro-top { flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo">
+    <div class="logo-icon">CSD<br>'25</div>
+    <div>
+      <div class="logo-text">CSD'25</div>
+      <div class="logo-sub">Comunicação e Serviço Digital</div>
+    </div>
+  </div>
+  <div class="kw-strip">
+    <span class="kw-label">Keywords</span>
+    <span class="kw-chunk locked" id="chunk0">#Communication</span>
+    <span class="kw-chunk locked" id="chunk1">#Customer</span>
+    <span class="kw-chunk locked" id="chunk2">#Support</span>
+  </div>
+</div>
+
+<div class="main">
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="sidebar-title">Casos de hoje</div>
+
+    <div class="case-item" id="sideCase0">
+      <div class="case-num">Caso 1</div>
+      <div class="case-name">Beatriz Fernandes</div>
+      <div class="case-subject">Pedido #1023 — Encomenda não chegou</div>
+      <div class="case-status">
+        <div class="dot dot-pending" id="dotCase0"></div>
+        <span id="statusCase0" style="font-size:12px;color:var(--muted)">Aguarda</span>
+      </div>
+    </div>
+
+    <div class="case-item pending" id="sideCase1">
+      <div class="case-num">Caso 2</div>
+      <div class="case-name">Hugo Pereira</div>
+      <div class="case-subject">Dúvida sobre serviço de manutenção</div>
+      <div class="case-status">
+        <div class="dot dot-pending" id="dotCase1"></div>
+        <span id="statusCase1" style="font-size:12px;color:var(--muted)">Aguarda</span>
+      </div>
+    </div>
+
+    <div class="case-item pending" id="sideCase2">
+      <div class="case-num">Caso 3</div>
+      <div class="case-name">Sara Almeida</div>
+      <div class="case-subject">Pedido #2090 — Coluna não funciona</div>
+      <div class="case-status">
+        <div class="dot dot-pending" id="dotCase2"></div>
+        <span id="statusCase2" style="font-size:12px;color:var(--muted)">Aguarda</span>
+      </div>
+    </div>
+
+    <div class="dar-guide" style="margin-top:8px">
+      <div class="dar-guide-title">Técnica DAR</div>
+      <div class="dar-row">
+        <div class="dar-badge dar-d">D</div>
+        <div class="dar-text"><strong>Descrição</strong><br>Mostra que entendeste o problema do cliente.</div>
+      </div>
+      <div class="dar-row">
+        <div class="dar-badge dar-a">A</div>
+        <div class="dar-text"><strong>Análise</strong><br>Explica o que vai ser feito ou porquê.</div>
+      </div>
+      <div class="dar-row" style="margin-bottom:0">
+        <div class="dar-badge dar-r">R</div>
+        <div class="dar-text"><strong>Resolução</strong><br>Diz o que vai acontecer e quando.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONTENT -->
+  <div class="content" id="mainContent"></div>
+
+</div>
+
+<script>
+const KEYWORDS = ['#Communication', '#Customer', '#Support'];
+const TASK_NAME = '9206 – Comunicação escrita e Serviço ao Cliente – PIR';
+
+const CASES = [
+  {
+    id: 0,
+    from: "Beatriz Fernandes",
+    subject: "Pedido #1023 — Encomenda não chegou",
+    initials: "BF",
+    avatarBg: "linear-gradient(135deg, #7C3AED, #DB2777)",
+    tag: "RECLAMAÇÃO",
+    body: `Bom dia,\n\nFiz uma encomenda de uns auscultadores há 12 dias. No site dizia que demorava no máximo 6 dias. Ainda não recebi nada e não sei o que se está a passar.\n\nJá preciso muito dos auscultadores para as aulas online.\n\nPodem dizer-me o que aconteceu?\n\nObrigada,\nBeatriz Fernandes`,
+    options: [
+      {
+        letter: "A",
+        text: "Bom dia Beatriz. Obrigada por nos contactar. Lamentamos saber que a encomenda ainda não chegou, já passou o prazo de 6 dias. Vamos verificar com a transportadora hoje e até sexta-feira enviamos uma atualização. Se até lá não houver resposta, enviamos um novo par sem custos.",
+        wrong: false,
+        clientReply: "«Ótimo, obrigada pela explicação clara! Vou aguardar a vossa atualização até sexta-feira.»",
+        kwIndex: 0
+      },
+      {
+        letter: "B",
+        text: "Bom dia Beatriz. Obrigada pelo seu contacto. Lamentamos imenso o sucedido com a sua encomenda de auscultadores. A nossa equipa de logística vai verificar a situação junto da transportadora e, assim que tivermos informação atualizada sobre o estado da encomenda, entraremos em contacto consigo através dos canais habituais. Pedimos desculpa por qualquer inconveniente.",
+        wrong: true,
+        clientReply: "«Obrigada, mas... quando é que entram em contacto? E se não aparecer, o que acontece?»",
+        missing: "Falta a parte <strong>R</strong>. A resposta não tem prazo concreto nem compromisso claro. A expressão «assim que tivermos informação» não dá nenhum prazo real."
+      },
+      {
+        letter: "C",
+        text: "Boa tarde. Lamentamos o inconveniente causado. Vamos analisar a sua situação.",
+        wrong: true,
+        clientReply: "«Isto não me diz nada de novo. Eu já sabia que havia um problema. O que vai acontecer agora?»",
+        missing: "Falta a parte <strong>R</strong>. Beatriz continua sem saber o que vai acontecer a seguir, nem quando."
+      }
+    ]
+  },
+  {
+    id: 1,
+    from: "Hugo Pereira",
+    subject: "Dúvida sobre o serviço de manutenção",
+    initials: "HP",
+    avatarBg: "linear-gradient(135deg, #0369A1, #0891B2)",
+    tag: "INFORMAÇÃO",
+    body: `Olá,\n\nVi no Instagram da CSD'25 que agora têm um serviço de manutenção de computadores ao domicílio.\n\nGostava de saber:\n— Quanto custa esse serviço?\n— Quanto tempo demora a marcação?\n— Funciona em todas as zonas?\n\nObrigado pela atenção,\nHugo Pereira`,
+    options: [
+      {
+        letter: "A",
+        text: "Bom dia. Obrigado pelo contacto. Iremos analisar o seu pedido.",
+        wrong: true,
+        clientReply: "«Eu só queria saber os preços e como funciona. Vão responder às minhas perguntas?»",
+        missing: "Não mostraste que entendeste as perguntas específicas do Hugo (<strong>D</strong>) nem disseste o que vai acontecer a seguir (<strong>R</strong>)."
+      },
+      {
+        letter: "B",
+        text: "Bom dia Hugo. Obrigado pelo seu contacto relativamente ao nosso serviço de manutenção domiciliária. Para conseguirmos responder com precisão às suas questões sobre preços, prazos e cobertura geográfica, precisamos que preencha o formulário disponível no nosso website, selecione a opção 'pedido de orçamento' e aguarde o contacto da nossa equipa técnica no prazo de 5 a 10 dias úteis.",
+        wrong: true,
+        clientReply: "«Só queria saber o preço antes de decidir. Agora tenho de preencher um formulário para isso?»",
+        missing: "A resposta transfere trabalho para o cliente sem resolver nada. Falta o <strong>D</strong> (não valida as perguntas dele) e o <strong>R</strong> é burocrático e sem compromisso claro."
+      },
+      {
+        letter: "C",
+        text: "Bom dia Hugo. Obrigado pelo interesse no nosso serviço de manutenção ao domicílio. Vamos reunir a informação sobre preços, prazos e zonas de cobertura. Até quinta-feira enviamos um e-mail com todos os detalhes e um código de desconto para novos clientes.",
+        wrong: false,
+        clientReply: "«Perfeito, fico a aguardar o e-mail até quinta-feira. Obrigado pela rapidez!»",
+        kwIndex: 1
+      }
+    ]
+  },
+  {
+    id: 2,
+    from: "Sara Almeida",
+    subject: "Pedido #2090 — Coluna não funciona",
+    initials: "SA",
+    avatarBg: "linear-gradient(135deg, #065F46, #0D9488)",
+    tag: "DEFEITO",
+    body: `Boa tarde,\n\nRecebi a minha coluna Bluetooth ontem, mas quando ligo não sai nenhum som.\n\nJá experimentei carregar bem e ligar de novo, mas continua sem funcionar.\n\nGostava de trocar por outra que funcione. Como posso fazer?\n\nCumprimentos,\nSara Almeida`,
+    options: [
+      {
+        letter: "A",
+        text: "Boa tarde Sara. Obrigada por nos contactar sobre o problema com a coluna Bluetooth. Lamentamos o sucedido. Para procedermos à troca, precisamos que nos envie a coluna com defeito juntamente com o comprovativo de compra original, a embalagem completa e todos os acessórios incluídos na caixa. Após receção e verificação de todos os itens, a nossa equipa técnica irá analisar o caso e informamos sobre os próximos passos.",
+        wrong: true,
+        clientReply: "«Tenho de guardar a embalagem, o comprovativo e os acessórios? E depois ainda ficam a analisar? Quanto tempo demora isso?»",
+        missing: "A resposta transfere demasiada responsabilidade para a Sara e não dá um prazo claro (<strong>R</strong>). Uma troca simples não devia exigir tudo isto."
+      },
+      {
+        letter: "B",
+        text: "Boa tarde Sara. Obrigada por nos informar sobre o problema com a coluna. Já fez bem em tentar carregar e ligar de novo. Vamos enviar-lhe uma etiqueta para devolver a coluna com defeito, sem custos. Assim que recebermos, enviamos a nova coluna em até 3 dias úteis.",
+        wrong: false,
+        clientReply: "«Muito obrigada, ficou tudo claro! Vou aguardar a etiqueta.»",
+        kwIndex: 2
+      },
+      {
+        letter: "C",
+        text: "Boa tarde. Lamentamos o inconveniente. Iremos analisar o seu pedido de troca.",
+        wrong: true,
+        clientReply: "«Não disseram nada sobre como vou enviar a coluna com defeito ou quando recebo a nova.»",
+        missing: "Não mostraste que entendeste a situação específica da Sara (<strong>D</strong>) nem explicaste o processo de troca (<strong>R</strong>)."
+      }
+    ]
+  }
+];
+
+let currentCase = -1;
+let selectedOption = null;
+let unlockedKw = [false, false, false];
+let studentName = '';
+
+// ── RENDER ──
+function render() {
+  const el = document.getElementById('mainContent');
+
+  if (currentCase === -1) { renderIntro(el); return; }
+  if (currentCase >= CASES.length) { renderFinal(el); return; }
+
+  const c = CASES[currentCase];
+
+  let optionsHTML = '';
+  c.options.forEach((o, i) => {
+    let cls = 'option-card';
+    if (selectedOption !== null) {
+      cls += ' disabled';
+      if (i === selectedOption) cls += o.wrong ? ' selected-wrong' : ' selected-right';
+    }
+    optionsHTML += `<div class="${cls}" onclick="selectOption(${i})"><span class="option-letter">${o.letter}</span>${o.text}</div>`;
+  });
+
+  let feedbackHTML = '';
+  if (selectedOption !== null) {
+    const opt = c.options[selectedOption];
+    if (opt.wrong) {
+      feedbackHTML = `
+        <div class="feedback-panel feedback-wrong">
+          <div class="feedback-header"><span>⚠️</span> O cliente não ficou satisfeito</div>
+          <div class="feedback-client">${opt.clientReply}</div>
+          <div class="feedback-hint">O que falta: ${opt.missing}</div>
+          <div style="margin-top:12px">
+            <button class="btn-start" style="font-size:13px;padding:9px 18px;width:auto" onclick="retry()">↩ Tentar outra resposta</button>
+          </div>
+        </div>`;
+    } else {
+      const isLast = currentCase === CASES.length - 1;
+      feedbackHTML = `
+        <div class="feedback-panel feedback-right">
+          <div class="feedback-header"><span>✅</span> Bem feito!</div>
+          <div class="feedback-client">${opt.clientReply}</div>
+          <div class="feedback-hint">A tua resposta tinha <strong>D</strong>, <strong>A</strong> e <strong>R</strong> completos.</div>
+        </div>
+        <div class="kw-reveal">
+          <div class="kw-reveal-icon">🔓</div>
+          <div>
+            <div class="kw-reveal-label">Keyword ${c.id + 1} desbloqueada</div>
+            <div class="kw-reveal-word">${KEYWORDS[opt.kwIndex]}</div>
+          </div>
+          <button class="btn-next" onclick="nextCase()">${isLast ? 'Ver resultado →' : 'Próximo cliente →'}</button>
+        </div>`;
+    }
+  }
+
+  let dotsHTML = '';
+  CASES.forEach((_, i) => {
+    let cls = 'progress-dot';
+    if (i < currentCase) cls += ' done';
+    else if (i === currentCase) cls += ' active';
+    dotsHTML += `<div class="${cls}"></div>`;
+  });
+
+  el.innerHTML = `
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
+      <div class="options-title">Caso ${currentCase + 1} de 3</div>
+      <div class="progress-bar">${dotsHTML}</div>
+    </div>
+    <div class="email-card">
+      <div class="email-header">
+        <div class="avatar" style="background:${c.avatarBg}">${c.initials}</div>
+        <div class="email-meta">
+          <div class="email-from">${c.from}</div>
+          <div class="email-subject">Assunto: ${c.subject}</div>
+        </div>
+        <span class="email-tag">${c.tag}</span>
+      </div>
+      <div class="email-body">${c.body.replace(/\n/g,'<br>')}</div>
+      <div class="email-footer">📎 Recebido hoje · Aguarda resposta</div>
+    </div>
+    <div class="options-title" style="margin-top:4px">Como respondes?</div>
+    <div style="display:flex;flex-direction:column;gap:10px">${optionsHTML}</div>
+    ${feedbackHTML}
+  `;
+}
+
+function renderIntro(el) {
+  el.innerHTML = `
+    <div class="intro-screen">
+      <div class="intro-top">
+        <div class="intro-icon">📬</div>
+        <div class="intro-head">
+          <div class="intro-title">Centro de Atendimento CSD'25</div>
+          <div class="intro-sub">Tens três clientes à espera de resposta. Aplica a técnica DAR em cada caso e desbloqueia as três keywords para aceder ao PIR.</div>
+        </div>
+      </div>
+
+      <div class="intro-grid">
+        <div class="dar-inline">
+          <div class="dar-inline-title">Técnica DAR — Relembrar</div>
+          <div class="dar-row">
+            <div class="dar-badge dar-d">D</div>
+            <div class="dar-text"><strong>Descrição</strong> — Mostra que entendeste o problema. Começa por validar o que o cliente disse.</div>
+          </div>
+          <div class="dar-row">
+            <div class="dar-badge dar-a">A</div>
+            <div class="dar-text"><strong>Análise</strong> — Explica o que vai ser feito e porquê. Mostra que estás a tratar do assunto.</div>
+          </div>
+          <div class="dar-row" style="margin-bottom:0">
+            <div class="dar-badge dar-r">R</div>
+            <div class="dar-text"><strong>Resolução</strong> — Diz o que vai acontecer e quando. O cliente precisa de um prazo concreto.</div>
+          </div>
+        </div>
+
+        <div class="name-box">
+          <div>
+            <label for="nameInput">O teu nome completo</label>
+            <input
+              class="name-input"
+              type="text"
+              id="nameInput"
+              placeholder="Ex: João Silva"
+              oninput="checkName()"
+              onkeydown="if(event.key==='Enter')tryStart()"
+              autocomplete="off"
+            />
+            <div class="name-hint">O teu nome vai aparecer no ecrã final para tires um print screen como comprovativo.</div>
+          </div>
+          <button class="btn-start" id="btnStart" onclick="tryStart()" disabled>
+            Abrir a caixa de entrada →
+          </button>
+        </div>
+      </div>
+    </div>`;
+}
+
+function renderFinal(el) {
+  const now = new Date();
+  const dateStr = now.toLocaleDateString('pt-PT', { day:'2-digit', month:'long', year:'numeric' });
+
+  el.innerHTML = `
+    <div class="final-screen">
+      <div class="final-icon">🎉</div>
+      <div class="final-name">${studentName}</div>
+      <div class="final-title">completou todos os casos com sucesso</div>
+
+      <div class="screenshot-card">
+        <div class="sc-badge">📸 Tira o print screen aqui</div>
+        <div class="sc-logo">CSD'25 — Comunicação e Serviço Digital</div>
+        <div class="sc-name">${studentName}</div>
+        <div class="sc-task">${TASK_NAME}</div>
+        <div class="kw-row">
+          <div class="kw-pill">#Communication</div>
+          <div class="kw-pill">#Customer</div>
+          <div class="kw-pill">#Support</div>
+        </div>
+        <div class="sc-stamp">✔ Atividade concluída · ${dateStr}</div>
+      </div>
+
+      <div class="screenshot-hint">
+        <span>📱</span>
+        <span>Tira um print screen deste cartão e guarda como comprovativo.</span>
+      </div>
+
+      <div class="instructions-box">
+        <h4>A seguir</h4>
+        <div class="step">
+          <div class="step-num">1</div>
+          <span>Abre o <strong>Classroom</strong> e procura a tarefa <em>${TASK_NAME}</em>.</span>
+        </div>
+        <div class="step">
+          <div class="step-num">2</div>
+          <span>Envia o <strong>print screen</strong> deste ecrã como comprovativo.</span>
+        </div>
+        <div class="step" style="margin-bottom:0">
+          <div class="step-num">3</div>
+          <span>Escreve as três respostas completas com D, A e R, com as tuas próprias palavras.</span>
+        </div>
+      </div>
+    </div>`;
+
+  CASES.forEach((_, i) => {
+    const sideEl = document.getElementById('sideCase' + i);
+    const dotEl  = document.getElementById('dotCase' + i);
+    const statEl = document.getElementById('statusCase' + i);
+    if (!sideEl) return;
+    sideEl.className = 'case-item done';
+    dotEl.className = 'dot dot-done';
+    statEl.textContent = 'Resolvido';
+    statEl.style.color = 'var(--green)';
+  });
+}
+
+// ── ACTIONS ──
+function checkName() {
+  const val = document.getElementById('nameInput').value.trim();
+  document.getElementById('btnStart').disabled = val.length < 2;
+}
+
+function tryStart() {
+  const val = document.getElementById('nameInput').value.trim();
+  if (val.length < 2) return;
+  studentName = val;
+  currentCase = 0;
+  updateSidebar();
+  render();
+}
+
+function selectOption(i) {
+  if (selectedOption !== null) return;
+  selectedOption = i;
+  const opt = CASES[currentCase].options[i];
+  if (!opt.wrong) {
+    unlockedKw[opt.kwIndex] = true;
+    const el = document.getElementById('chunk' + opt.kwIndex);
+    if (el) { el.classList.remove('locked'); el.classList.add('unlocked'); }
+  }
+  render();
+}
+
+function retry() {
+  selectedOption = null;
+  render();
+}
+
+function nextCase() {
+  currentCase++;
+  selectedOption = null;
+  updateSidebar();
+  render();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function updateSidebar() {
+  CASES.forEach((_, i) => {
+    const sideEl = document.getElementById('sideCase' + i);
+    const dotEl  = document.getElementById('dotCase' + i);
+    const statEl = document.getElementById('statusCase' + i);
+    if (!sideEl) return;
+    sideEl.className = 'case-item';
+    if (i < currentCase) {
+      sideEl.classList.add('done');
+      dotEl.className = 'dot dot-done';
+      statEl.textContent = 'Resolvido';
+      statEl.style.color = 'var(--green)';
+    } else if (i === currentCase) {
+      sideEl.classList.add('active');
+      dotEl.className = 'dot dot-active';
+      statEl.textContent = 'Em aberto';
+      statEl.style.color = 'var(--teal)';
+    } else {
+      sideEl.classList.add('pending');
+      dotEl.className = 'dot dot-pending';
+      statEl.textContent = 'Aguarda';
+      statEl.style.color = 'var(--muted)';
+    }
+  });
+}
+
+render();
+</script>
+</body>
+</html>
